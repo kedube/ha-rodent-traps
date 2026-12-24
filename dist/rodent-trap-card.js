@@ -955,6 +955,7 @@
 
   const MOUSE_ALIVE = `
     <g class="mouse">
+      <ellipse class="shadow" cx="23" cy="24.4" rx="18" ry="1.9"/>
       <path class="tail" d="M40 18C50 20 54 9 63 12"/>
       ${MOUSE_BODY}
       <g class="eye"><circle cx="8.5" cy="12.8" r="1.5"/><circle cx="8.9" cy="12.3" r=".45" class="glint"/></g>
@@ -992,174 +993,305 @@
     return m.bait.low ? 15 : 100;
   }
 
-  function snapStage(m) {
+  const r2 = (n) => +n.toFixed(2);
+
+  // Each trap is drawn at its real proportions, and the mouse is the yardstick: about 8 cm long without its tail, so it
+  // stands nearly as long as a 10 cm snap trap and looks small beside a 29 cm bait station. `ground` is the floor
+  // under its feet.
+  const mouseAt = (x, ground, size, mouse = MOUSE_ALIVE) => `<g transform="translate(${x} ${r2(ground - 24.4 * size)}) scale(${size})">${mouse}</g>`;
+
+  /** What shows of a mouse caught inside a trap: its back end in the doorway, and its tail. */
+  const mouseRear = (x, ground, size) => mouseAt(x, ground, size, `
+    <g class="mouse caught">
+      <ellipse class="fur" cx="10" cy="14.6" rx="9.6" ry="8.8"/>
+      <path class="haunch" d="M4.6 21.4C1.8 17.4 3.4 12.6 7.2 12.4M15.4 21.4C18.2 17.4 16.6 12.6 12.8 12.4"/>
+      <ellipse class="pink foot" cx="4.2" cy="22.8" rx="3.3" ry="1.5"/>
+      <ellipse class="pink foot" cx="15.8" cy="22.8" rx="3.3" ry="1.5"/>
+      <path class="tail" d="M10 18.4C13 27.4 24 25.6 30 22.6S41 21.4 46 24.4"/>
+    </g>`);
+
+  // The snap trap's wire bar turns about its hinge in the plane of the trap's long side. This maps that plane, x along
+  // the board and y up, onto the drawing. The bar is two arms and a crosspiece: the crosspiece rides on the end of the
+  // near arm and turns back by the same angle, so it always reaches the end of the far one.
+  const SNAP_HINGE = "matrix(.9 .15 0 .95 61.9 63)";
+  const SNAP_FAR = "25.8 -23.4";
+  const SNAP_COIL = Array.from({ length: 10 }, (_, i) => `<circle cx="${r2(82.6 - i * 2)}" cy="${r2(46.1 + i * 1.58)}" r="3.1"/>`).join("");
+
+  /**
+   * A wooden snap trap, seen from its front corner: a pine board with a sprung wire bar across the middle. The bar is
+   * held back over the stamped end by a thin locking wire, whose tip sits in the pedal under the cheese.
+   */
+  function snapStage(m, uid) {
     const lvl = baitLevel(m);
     const cheeseScale = lvl <= 0 ? 0 : 0.45 + 0.55 * (lvl / 100);
     const showCheese = m.scene !== "kill";
     const set = m.scene !== "kill" && m.scene !== "sprung";
+    const deck = "M14 60 43 37 133 52 104 75Z";
     return `
-    <ellipse class="shadow" cx="80" cy="82" rx="76" ry="3.6"/>
-    <rect class="wood" x="4" y="66" width="148" height="15" rx="3"/>
-    <rect class="wood-edge" x="4" y="76.5" width="148" height="4.5" rx="2"/>
-    <path class="wood-hi" d="M7 67.6H149"/>
-    <path class="grain" d="M14 71H52M62 73.5H104M112 70.5H146M22 74.5H40"/>
-    <rect class="plate" x="104" y="62.6" width="38" height="3.6" rx="1.2"/>
+    <ellipse cx="73" cy="70.5" rx="66" ry="12.5" transform="rotate(5 73 70.5)" fill="url(#${uid}-shadow)"/>
+    <path class="wood-edge" d="M14 60 104 75V81.5L14 66.5Z"/>
+    <path class="wood-lit" d="M14 60 104 75V81.5L14 66.5Z"/>
+    <path class="wood-edge" d="M104 75 133 52V58.5L104 81.5Z"/>
+    <path class="wood-end" d="M104 75 133 52V58.5L104 81.5Z"/>
+    <path class="grain" d="M20 64.2 58 70.5M66 73.2 98 78.5M107 76.6 129 59.2"/>
+    <path class="wood" d="${deck}"/>
+    <path d="${deck}" fill="url(#${uid}-pine)"/>
+    <path class="grain" d="M30 51.5 62 56.8M52 43.5 84 48.8M88 67.5 106 70.5M108 53.5 122 55.8M20 57.5 40 60.8"/>
+    <g transform="matrix(.9 .15 .659 -.523 14 60)">
+      <rect class="print-line" x="4" y="4" width="92" height="36"/>
+      <path class="print" fill-rule="evenodd" d="M7.5 22C15 20.4 20 15 27.4 13.4 33.6 15.4 33.6 28.6 27.4 30.6 20 29 15 23.6 7.5 22ZM21 18.6a1.5 1.5 0 1 0 .1 0ZM21 22.4a1.5 1.5 0 1 0 .1 0ZM35.6 7.4a5.8 5.8 0 1 0 .1 0ZM35.6 25a5.8 5.8 0 1 0 .1 0Z"/>
+    </g>
+    <path class="wood-hi" d="M14.4 60 104 74.9 132.6 52.2"/>
+    <path class="pedal-shade" d="M77 66.4 99.6 70.2 114 58.4 91 54.6Z"/>
+    <path class="plate" d="M75.6 62.4 99 66.3 113.4 54.9 90 51Z"/>
+    <path class="plate-lip" d="M75.6 62.4 99 66.3V68.1L75.6 64.2Z"/>
     ${showCheese && cheeseScale > 0 ? `
     <g class="cheese" style="transform:scale(${cheeseScale.toFixed(3)})">
-      <path class="wedge" d="M108 62.8H138V47Z"/>
-      <circle class="hole" cx="131" cy="57.5" r="2.4"/>
-      <circle class="hole" cx="135.4" cy="52.6" r="1.3"/>
-      <circle class="hole" cx="121" cy="60.4" r="1.3"/>
+      <path class="wedge" d="M83.5 58.2 101.5 63.6V53.4L83.5 48Z"/>
+      <path class="wedge wedge-end" d="M101.5 63.6 109.5 57V46.8L101.5 53.4Z"/>
+      <path class="wedge" d="M83.5 48 109.5 46.8 101.5 53.4Z"/>
+      <path class="wedge-top" d="M83.5 48 109.5 46.8 101.5 53.4Z"/>
+      <ellipse class="hole" cx="96.6" cy="57" rx="1.9" ry="2.2"/>
+      <ellipse class="hole" cx="90.4" cy="54.2" rx="1.2" ry="1.4"/>
+      <ellipse class="hole" cx="92" cy="58.4" rx=".9" ry="1"/>
+      <ellipse class="hole" cx="105.6" cy="54.6" rx="1.1" ry="1.7"/>
+      <ellipse class="hole" cx="100.8" cy="49.4" rx="2" ry=".9"/>
     </g>` : ""}
-    ${showCheese && cheeseScale === 0 ? `<g class="crumbs"><circle cx="114" cy="62" r="1"/><circle cx="121" cy="61.6" r=".8"/><circle cx="129" cy="62" r="1.1"/><circle cx="135" cy="61.8" r=".7"/></g>` : ""}
-    ${m.scene === "armed" ? `<g transform="translate(153 57)">${MOUSE_ALIVE}</g>` : ""}
-    ${m.scene === "kill" ? `<g class="victim"><g transform="translate(106 43) rotate(3)">${MOUSE_CAUGHT}${stars(13, -3)}</g></g>` : ""}
-    <path class="staple" d="M64 66V60.5a3 3 0 0 1 6 0V66M74 66V60.5a3 3 0 0 1 6 0V66"/>
-    ${set ? `<path class="holddown" d="M12 57.4 104 61.6"/>` : ""}
-    <g class="bar"><path d="M72 63H136V57.5"/></g>
-    <circle class="spring" cx="72" cy="63" r="4.6"/>
-    <circle class="spring-in" cx="72" cy="63" r="1.8"/>`;
+    ${showCheese && cheeseScale === 0 ? `<g class="crumbs"><circle cx="88" cy="58" r="1"/><circle cx="94" cy="60.4" r=".8"/><circle cx="101" cy="57" r="1.1"/><circle cx="97" cy="55" r=".7"/></g>` : ""}
+    <g transform="${SNAP_HINGE}"><g transform="translate(${SNAP_FAR})"><g class="bar"><path class="wire" d="M0 0H42"/></g></g></g>
+    ${m.scene === "armed" ? mouseAt(125, 80, 1.2) : ""}
+    ${m.scene === "kill" ? `<g class="victim"><g transform="translate(86.5 35.8) rotate(11) scale(1.15)">${MOUSE_CAUGHT}</g>${stars(108, 33)}</g>` : ""}
+    <path class="wire-thin" d="M31.6 51.6V48.6${set ? "L35.8 44.2 79.5 55.4" : "L17 46.4"}"/>
+    <g class="spring">${SNAP_COIL}</g>
+    <path class="spring-leg" d="M64.8 63.4 55 70.6"/>
+    <g transform="${SNAP_HINGE}">
+      <g class="bar"><path class="wire" d="M0 0H42"/><g transform="translate(42 0)"><g class="bar-level"><path class="wire" d="M0 0 ${SNAP_FAR}"/></g></g></g>
+      <circle class="wire" r="2.1"/>
+    </g>
+    <path class="wire-thin" d="M59.4 67.6V63.6a2.4 2.4 0 0 1 4.8 0V68.4"/>`;
   }
 
-  /** An ellipse turned by `deg`, as a path: holes cut in a shape drawn with fill-rule evenodd. */
-  function ovalPath(cx, cy, rx, ry, deg) {
-    const t = (deg * Math.PI) / 180;
-    const p = (s) => `${+(cx + s * rx * Math.cos(t)).toFixed(2)} ${+(cy + s * rx * Math.sin(t)).toFixed(2)}`;
-    return `M${p(-1)}A${rx} ${ry} ${deg} 1 0 ${p(1)}A${rx} ${ry} ${deg} 1 0 ${p(-1)}Z`;
-  }
-
-  // The A24's trap stand, side on: a wall of slanted slots with a doorway at the end the mouse comes in by. The slots
-  // and doorway are holes, as they are in the real stand, so the strike chamber and a caught mouse show through them.
-  const A24_STAND = "M42 81.5V58.2q0-2.6 2.6-2.5L108.5 59.4q2.5.1 2.5 2.6V81.5H108.5V76a6.25 6.25 0 0 0-12.5 0V81.5Z" +
-    [[63, 59, 5], [69, 54.5, 5], [75, 59, 4]].map(([y, x0, n]) => Array.from({ length: n }, (_, i) => ovalPath(x0 + i * 9, y, 3.1, 1.3, -58)).join("")).join("");
+  // The A24's trap stand, side on, from its low open end (right) to the knob the trap hangs from (left). The slots are
+  // holes, as they are in the real stand, so the card and a caught mouse show through them.
+  const pill = (x, y, len, w) => {
+    // Slanted 35 degrees off upright, leaning back toward the knob.
+    const [dx, dy] = [0.574 * (len - w) / 2, 0.819 * (len - w) / 2];
+    const [nx, ny] = [0.819 * w / 2, -0.574 * w / 2];
+    const p = (sx, sn) => `${r2(x + sx * dx + sn * nx)} ${r2(y + sx * dy + sn * ny)}`;
+    return `M${p(-1, -1)}A${w / 2} ${w / 2} 0 0 1 ${p(-1, 1)}L${p(1, 1)}A${w / 2} ${w / 2} 0 0 1 ${p(1, -1)}Z`;
+  };
+  const A24_STAND_EDGE = "M49 81.5V57.2A8.3 8.3 0 0 1 57.2 49H92.6Q95.6 49 97.6 51.2L109.6 65.2Q111.2 67 111.2 69.6V81.5H109.4V80.2H51V81.5Z";
+  const A24_STAND = A24_STAND_EDGE + [[55.8, 69.6, 5, 6.2, 2.5], [62.3, 69.2, 6, 5.6, 2.3], [68.3, 61.2, 8, 4.8, 2]]
+    .map(([y, x0, n, len, w]) => Array.from({ length: n }, (_, i) => pill(x0 + i * 6.1, y, len, w)).join("")).join("");
 
   /**
-   * Goodnature A24: the black trap with its orange head and CO2 cartridge, resting in its stand. The mouse climbs into
-   * the stand, reaches up the strike chamber for the lure under the Smart Cap, and the CO2-driven piston drops it back
-   * into the stand.
+   * Goodnature A24: the black trap with its orange head and CO2 cartridge, hanging in its stand. The mouse climbs into
+   * the open end of the stand, reaches up the strike chamber for the lure under the Smart Cap, and the CO2-driven
+   * piston drops it back out. The trap is drawn along its barrel, with 0,0 where the strike chamber crosses it.
    */
   function goodnatureStage(m, uid) {
     const lvl = baitLevel(m);
-    const lure = (7.4 * lvl) / 100;
+    const lure = (6.4 * lvl) / 100;
     const noGas = m.configured.includes("co2") && m.co2.empty;
     const fired = m.scene === "kill" || m.scene === "sprung";
+    const barrel = "M7.6-8.4H31.6L33.4-10.4H38.4V10.4H33.4L31.6 8.6H7.6Z";
     return `
-    <ellipse class="shadow" cx="77" cy="82" rx="42" ry="3.2"/>
-    ${m.scene === "kill" ? `<clipPath id="${uid}-stand"><path d="M42 81.5V56L111 59.6V81.5Z"/></clipPath>
-    <g class="victim" clip-path="url(#${uid}-stand)"><g class="gn-fall"><g transform="translate(63 58.5) scale(.8)">${MOUSE_CAUGHT}</g></g></g>` : ""}
-    <g transform="translate(57 57) rotate(-32)"><g class="gn-trap">
-      <rect class="gn-body" x="-7.5" y="-18" width="15" height="34" rx="2"/>
-      <rect class="gn-window${lvl <= 0 ? " empty" : ""}" x="-3" y="-15.6" width="6" height="9" rx="2.2"/>
-      ${lure > 0 ? `<rect class="gn-lure" x="-2.2" y="${(-7.4 - lure).toFixed(2)}" width="4.4" height="${lure.toFixed(2)}" rx="1.6"/>` : ""}
-      <rect class="gn-cap" x="-8.7" y="-30" width="17.4" height="13" rx="2.6"/>
-      <path class="gn-rib" d="M-5.2-27.6V-19.4M-2.6-27.6V-19.4M0-27.6V-19.4M2.6-27.6V-19.4M5.2-27.6V-19.4"/>
-      <path class="gn-waves" d="M-4.6-33.6a6.5 6.5 0 0 1 9.2 0M-8.2-37.2a11.6 11.6 0 0 1 16.4 0"/>
-      <rect class="gn-body" x="4" y="-6.5" width="34" height="13" rx="2.5"/>
-      <path class="gn-shine" d="M8-4.1H34.5"/>
-      <text class="gn-label" x="22" y="2.6" text-anchor="middle">A24</text>
-      <rect class="gn-can${noGas ? " empty" : ""}" x="39.3" y="5.5" width="6.6" height="15.5" rx="3.3"/>
-      <rect class="gn-can-band" x="39.3" y="10.5" width="6.6" height="2.5"/>
-      <rect class="gn-head" x="36.5" y="-8" width="11.5" height="16" rx="2.6"/>
-      <circle class="gn-screw" cx="42.3" cy="-4.4" r=".95"/><circle class="gn-screw" cx="42.3" cy="4.4" r=".95"/>
-      ${fired ? `<g class="gn-puff"><circle cx="52" cy="-1" r="2.6"/><circle cx="54.5" cy="-5" r="2"/><circle cx="55.5" cy="2.5" r="2.3"/></g>` : ""}
+    <ellipse cx="80" cy="81.6" rx="44" ry="4.4" fill="url(#${uid}-shadow)"/>
+    <g transform="translate(56.4 53.2) rotate(-37)"><g class="gn-trap">
+      <path class="gn-waves" d="M-4.4-31.4a6.2 6.2 0 0 1 8.8 0M-7.8-34.8a11 11 0 0 1 15.6 0"/>
+      <rect class="gn-can${noGas ? " empty" : ""}" x="39.5" y="6" width="6.8" height="23.4" rx="3.4"/>
+      <rect class="gn-can-label" x="39.5" y="10.6" width="6.8" height="9.8"/>
+      <path class="gn-can-text" d="M42 12.4V18.4M44 12.4V16.6"/>
+      <rect class="gn-can-band" x="39.5" y="20.4" width="6.8" height="4"/>
+      <rect x="39.5" y="6" width="6.8" height="23.4" rx="3.4" fill="url(#${uid}-tube)"/>
+      <path class="gn-body" d="${barrel}"/>
+      <path d="${barrel}" fill="url(#${uid}-barrel)"/>
+      <path class="gn-rib" d="M31.6-8.2V8.4M33.6-10V10"/>
+      <path class="gn-head" d="M38.4-10.8H42.4Q43.8-10.8 43.8-9.4V-.4H45.6Q46.8-.4 46.8.8V9.8Q46.8 11 45.6 11H38.4Z"/>
+      <path d="M38.4-10.8H42.4Q43.8-10.8 43.8-9.4V-.4H45.6Q46.8-.4 46.8.8V9.8Q46.8 11 45.6 11H38.4Z" fill="url(#${uid}-tube)"/>
+      <path class="gn-head-edge" d="M40.6-10.6V10.8M41-.4H43.8"/>
+      <circle class="gn-screw" cx="39.6" cy="-8.2" r=".9"/><circle class="gn-screw" cx="39.6" cy="-3.2" r=".9"/><circle class="gn-screw" cx="39.6" cy="3.4" r=".9"/><circle class="gn-screw" cx="39.6" cy="8.6" r=".9"/>
+      <path class="gn-body" d="M-8.4-15H8.6V-8.4L10.4-6.6V16H-8.4Z"/>
+      <path d="M-8.4-15H8.6V16H-8.4Z" fill="url(#${uid}-tube)"/>
+      <path class="gn-clip" d="M-11.4-13.2Q-11.4-14.4-10.2-14.4H-.8V-4.4L-4.4-.6V8H-11.4Z"/>
+      <path class="gn-clip-edge" d="M-9-14.2V6"/>
+      <rect class="gn-window${lvl <= 0 ? " empty" : ""}" x="1.4" y="-13" width="4.8" height="8" rx="1.6"/>
+      ${lure > 0 ? `<rect class="gn-lure" x="2.2" y="${(-5.8 - lure).toFixed(2)}" width="3.2" height="${lure.toFixed(2)}" rx="1"/>` : ""}
+      <path class="gn-cap" d="M-8.8-14.6V-24Q-8.8-28.2-4.6-28.2H4.6Q8.8-28.2 8.8-24V-14.6Z"/>
+      <path class="gn-rib" d="M-7-23V-15.2M-5.2-23V-15.2M-3.4-23V-15.2M-1.6-23V-15.2M.2-23V-15.2M2-23V-15.2M3.8-23V-15.2M5.6-23V-15.2M7.4-23V-15.2"/>
+      <path d="M-8.8-14.6V-24Q-8.8-28.2-4.6-28.2H4.6Q8.8-28.2 8.8-24V-14.6Z" fill="url(#${uid}-tube)"/>
+      <path class="gn-gloss" d="M-5.6-26.2Q0-27.4 5.6-26.2"/>
+      <path class="gn-panel" d="M11.2-10.6H21.8Q22.6-10.6 22.6-9.8V3H11.2Z"/>
+      <text class="gn-label" x="16.9" y="-.6" text-anchor="middle">A24</text>
+      <path class="gn-small" d="M12.8-8.6H19.6M12.8-7H21"/>
+      ${fired ? `<g class="gn-puff"><circle cx="50.5" cy="4" r="2.6"/><circle cx="52.5" cy="0" r="2"/><circle cx="54" cy="7.4" r="2.3"/></g>` : ""}
     </g></g>
+    ${m.scene === "kill" ? `<g class="victim"><g class="gn-fall">${mouseAt(97, 81.6, 0.85, MOUSE_CAUGHT)}</g></g>` : ""}
     <path class="gn-stand" fill-rule="evenodd" d="${A24_STAND}"/>
-    <circle class="gn-knob" cx="49" cy="62.4" r="4.3"/>
-    <circle class="gn-knob-in" cx="49" cy="62.4" r="1.5"/>
-    ${m.scene === "armed" ? `<g transform="translate(113 57)">${MOUSE_ALIVE}</g>` : ""}
-    ${m.scene === "kill" ? `<g class="victim">${stars(124, 63)}</g>` : ""}`;
+    <path fill-rule="evenodd" d="${A24_STAND}" fill="url(#${uid}-body)"/>
+    <path class="gn-rim" d="M50.4 79V57.4A6.9 6.9 0 0 1 57.2 50.4H92.4Q95 50.4 96.6 52.2L108.4 66Q109.8 67.6 109.8 69.8V79M50.6 65.4Q57.4 66.8 63 63.2 66 60.8 66 56.4V50.6"/>
+    <circle class="gn-knob" cx="57.4" cy="57.4" r="6.6"/>
+    <circle cx="57.4" cy="57.4" r="6.6" fill="url(#${uid}-body)"/>
+    <circle class="gn-knob-in" cx="57.4" cy="57.4" r="4.9"/>
+    <circle class="gn-knob-dot" cx="57.4" cy="57.4" r="1.2"/>
+    ${m.scene === "armed" ? mouseAt(115, 81.6, 0.85) : ""}
+    ${m.scene === "kill" ? `<g class="victim">${stars(131, 54)}</g>` : ""}`;
   }
 
+  // The Mouse Trap's rounded triangle, face on, with 0,0 at its bottom left. GM_FACE turns it toward the mouse, and
+  // the rest of the trap runs back from it by GM_BACK.
+  const GM_FACE = "matrix(.72 -.24 0 .98 80 82.4)";
+  const GM_BACK = [-60, -11.5];
+  const GM_OUTLINE = "M9.6 0C3.5 0 0-4.5 0-9.3 0-11 .3-12.6 1.2-14.2L15.5-38.4C17.3-41.6 20-43.4 23.2-43.4S29.1-41.6 30.9-38.4L45.3-14.2C46.2-12.6 46.5-11 46.5-9.3 46.5-4.5 43 0 36.9 0Z";
+  const GM_HOLE = "M9.2-4.4C5.6-4.4 4-7 4.2-9.6 4.4-11.6 6.2-14.4 7.6-16.8 8.6-18.5 9.8-19 11.4-19H35.6C37-19 38.2-18.5 39-16.8 40.4-14.2 42.2-11.6 42.3-9.6 42.4-7 40.8-4.4 37.4-4.4Z";
+  // The ribs of the back half run lengthwise, so each starts at a point on the face's near edge, moved back.
+  const gmRibs = (shift) => [[95.4, 35], [93, 37.8], [91.2, 41.2], [89.6, 45.4], [88, 49.6], [86.4, 53.9], [84.8, 58.2], [83.2, 62.4], [81.6, 66.7], [80.3, 71.2], [80.9, 75.8]]
+    .map(([x, y]) => `M${r2(x + GM_BACK[0] * 0.53)} ${r2(y + GM_BACK[1] * 0.53 + shift)}L${r2(x + GM_BACK[0] * 0.95)} ${r2(y + GM_BACK[1] * 0.95 + shift)}`).join("");
+
   /**
-   * Goodnature Mouse Trap: the white triangular trap, seen from its entrance end. An infrared beam across the entrance
-   * fires the striker down onto the mouse, which then slides back into the trap's catch chamber.
+   * Goodnature Mouse Trap: a white tube with a rounded triangle for a cross-section, smooth in front and ribbed behind,
+   * seen from its entrance end. An infrared beam across the entrance fires the striker down onto the mouse.
    */
-  function goodnatureMouseStage(m) {
+  function goodnatureMouseStage(m, uid) {
     const lvl = baitLevel(m);
     const donut = lvl <= 0 ? 0 : 0.5 + 0.5 * (lvl / 100);
     const fired = m.scene === "kill" || m.scene === "sprung";
+    const side = "M98 34.2 38 22.7C34.6 22.2 32.8 25.4 31.2 29.6L20.9 56.8C19.4 61.4 19.6 66.8 24 69L84 80.6 98 60Z";
     return `
-    <ellipse class="shadow" cx="96" cy="82" rx="46" ry="3.2"/>
-    <path class="gm-side" d="M54.38 78.83Q53 81.5 56 81.5H93L113.9 41H82.9Q73.9 41 69.77 49Z"/>
-    <path class="gm-shade" d="M54.38 78.83Q53 81.5 56 81.5H93L113.9 41H82.9Q73.9 41 69.77 49Z"/>
-    <path class="gm-rib" d="M57.5 80.5 75.2 46.3M61.5 80.5 79.2 46.3M65.5 80.5 83.2 46.3M69.5 80.5 87.2 46.3"/>
-    <path class="gm-seam" d="M73.5 81.5 94.4 41"/>
-    <path class="gm-ridge" d="M84 41.9H111"/>
-    <rect class="gm-btn" x="78.5" y="39.3" width="9" height="3.4" rx="1.7"/>
-    <circle class="gm-led" cx="92" cy="41.2" r="1.2"/>
-    <path class="gm-face" d="M111.87 45Q116 37 120.13 45L136.7 77.06Q139 81.5 134 81.5H98Q93 81.5 95.3 77.06Z"/>
-    <text class="gm-logo" x="116" y="58" text-anchor="middle">g</text>
-    <rect class="gm-hole" x="98.5" y="62" width="35" height="14.5" rx="5"/>
-    ${donut ? `<g class="gm-donut" style="transform:scale(${donut.toFixed(3)})"><ellipse cx="107" cy="72.2" rx="5" ry="3.4"/><ellipse class="gm-donut-hole" cx="107" cy="71.9" rx="1.8" ry="1.05"/></g>` : ""}
-    ${fired ? `<path class="gm-beam" d="M101 68H131"/><rect class="gm-striker" x="116.5" y="62.5" width="4.6" height="13.6" rx="1.2"/>` : ""}
-    ${m.scene === "armed" ? `<g transform="translate(140 57)">${MOUSE_ALIVE}</g>` : ""}
-    ${m.scene === "kill" ? `<g class="victim"><path class="tail-out" d="M124 76C129.5 79.5 135 82.4 146 80.6"/>${stars(116, 30)}</g>` : ""}`;
+    <ellipse cx="66" cy="73" rx="54" ry="10" transform="rotate(9 66 73)" fill="url(#${uid}-shadow)"/>
+    <path class="gm-side" d="${side}"/>
+    <path d="${side}" fill="url(#${uid}-side)"/>
+    <path class="gm-rib" d="${gmRibs(0)}"/>
+    <path class="gm-ridge" d="${gmRibs(1.3)}"/>
+    <path class="gm-seam" d="M68.4 28.6C64.8 28.4 62.8 31.4 61.2 35.4L50.9 62.6C49.6 66.8 49.8 71.8 53.4 74.6"/>
+    <ellipse class="gm-btn" cx="41.4" cy="24.8" rx="4.6" ry="1.9" transform="rotate(11 41.4 24.8)"/>
+    <rect class="gm-led" x="48.8" y="25.8" width="4.6" height="1.7" rx=".85" transform="rotate(11 51 26.6)"/>
+    <g transform="${GM_FACE}">
+      <path class="gm-face" d="${GM_OUTLINE}"/>
+      <path class="gm-bevel" d="M5.4-14 18.2-35.6C19.6-38 21.2-39 23.2-39S26.8-38 28.2-35.6L41.2-14Z"/>
+      <path class="gm-panel" d="M7.4-14 19.6-34.4C20.6-36 21.8-36.8 23-36.8S25.2-36 26-34.6L38-14Z"/>
+      <path class="gm-logo" d="M25.6-28.6A2.7 2.7 0 1 0 25.6-24.8M26-29.6V-23.6Q26-21 23.2-21 21.4-21 20.6-22.2"/>
+      <path class="gm-hole" d="${GM_HOLE}"/>
+      <path class="gm-floor" d="M9.2-4.4C6.4-4.4 5-6 4.4-7.8L11-10.6H36L42-7.8C41.4-6 40-4.4 37.4-4.4Z"/>
+      ${donut ? `<g class="gm-donut" style="transform:scale(${donut.toFixed(3)})"><ellipse cx="19" cy="-10.6" rx="5.6" ry="3.7"/><ellipse class="gm-donut-hole" cx="19" cy="-11" rx="2" ry="1.2"/></g>` : ""}
+      ${fired ? `<path class="gm-beam" d="M7-12H40"/><rect class="gm-striker" x="22" y="-19" width="7" height="13.6" rx="1.2"/>` : ""}
+      <path class="gm-hole-rim" d="${GM_HOLE}"/>
+    </g>
+    ${m.scene === "armed" ? mouseAt(114, 80.6, 1) : ""}
+    ${m.scene === "kill" ? `<g class="victim">${mouseRear(89.6, 76.6, 0.78)}${stars(104, 27)}</g>` : ""}`;
   }
 
   /**
-   * NEO Coolcam Wi-Fi mouse trap: a black electric trap with a carry handle, a power switch and a red light. A mouse
-   * that walks in onto the plate gets a high-voltage shock; the light flashes and the trap beeps.
+   * NEO Coolcam Wi-Fi mouse trap: a black electric trap with a scooped back, a carry handle through its hump, a rocker
+   * switch and a red light. A mouse that walks in through the arched doorway onto the metal plate gets a high-voltage
+   * shock; the light flashes and the trap beeps.
    */
-  function neocamStage(m) {
+  function neocamStage(m, uid) {
     const lvl = baitLevel(m);
     const dab = lvl <= 0 ? 0 : 0.45 + 0.55 * (lvl / 100);
     const fired = m.scene === "kill" || m.scene === "sprung";
+    // The card shows through the far end of the handle, so it's cut out of everything drawn there.
+    const gap = "M63.6 23C68.8 22 74.6 24.4 75.8 28.6L66.6 27.6C63 27 61.4 24 63.6 23Z";
+    const body = "M29.6 28.2C31.8 30 34 30.6 36.8 30 42.6 28.4 46.8 25 51.6 22.2 57.6 18.8 64 17.6 70.5 17.7 77 18 82 21.4 86.6 25.2L98 33.6C102.4 37.2 104.2 41 104.8 45L106.6 54V67.2L81.8 80 26.2 60V39.4C26.6 35 27.6 31.6 29.6 28.2Z" + gap;
+    const end = "M70.5 17.7C77 18 82 21.4 86.6 25.2L98 33.6C102.4 37.2 104.2 41 104.8 45L106.6 54V67.2L81.8 80 80.6 42C80.2 32.4 78.4 22 70.5 17.7Z";
+    const door = "M84 77.4V60.4C84.6 53.4 90.4 49.2 97.4 48.8 102.4 48.6 103.9 51.6 103.9 55.6V67.6Z";
     return `
-    <ellipse class="shadow" cx="87" cy="82" rx="54" ry="3.4"/>
-    <path class="nc-body" fill-rule="evenodd" d="M37 81.5V61.5Q37 57.6 41 57.4L65.5 56.5Q73.5 56.2 79.5 50.4L86.6 43.4Q89.8 40.3 94.6 40.3H119.5Q124.2 40.3 127.2 44.2L134.6 53.6Q137 56.8 137 61V81.5ZM100.5 45.4H115.5A3.3 3.3 0 0 1 115.5 52H100.5A3.3 3.3 0 0 1 100.5 45.4Z"/>
-    <path class="nc-hi" d="M42 59.6 65.5 58.7M91 43.4H118.5"/>
-    <path class="nc-skirt" d="M37.6 75H136.4"/>
-    <path class="nc-vent" d="M42.5 64.5 50 62M42.5 68.5 50 66M42.5 72.5 50 70"/>
-    <path class="nc-grille" d="M87 56h5.5M87 59h5.5M87 62h5.5"/>
-    <rect class="nc-switch" x="61" y="53.2" width="7.5" height="3.6" rx="1.1"/>
-    <path class="nc-switch-mark" d="M63.4 54.3V55.7"/>
-    <circle class="nc-led" cx="73.5" cy="55.1" r="1.3"/>
-    <path class="nc-beep" d="M70 51a5 5 0 0 1 7 0M67.6 48.4a8.4 8.4 0 0 1 11.8 0"/>
-    <path class="nc-sign" d="M106 59.5 112 70H100Z"/>
-    <path class="nc-sign-bolt" d="M106.6 62.4 104.4 66.2H107L105.4 69"/>
-    <path class="nc-door" d="M121 81.5V70.5Q121 67.5 124 67.5H131Q134 67.5 134 70.5V81.5Z"/>
-    ${dab ? `<ellipse class="nc-bait" cx="127" cy="79.6" rx="${(3 * dab).toFixed(2)}" ry="${(1.9 * dab).toFixed(2)}"/>` : ""}
-    <rect class="nc-plate" x="121" y="80" width="12" height="1.5"/>
-    ${fired ? `<g class="nc-bolts"><path d="M120.5 75 114.5 72.2 117.6 71 111 66.6"/><path d="M134.5 74.5 140.6 71 137.6 70 143.8 65.4"/><path d="M127.5 66.6 125.2 61.4 128.8 61.9 126.4 55.8"/></g>
-    <g class="nc-smoke"><circle cx="127" cy="66" r="2.2"/><circle cx="129.5" cy="62.8" r="1.7"/><circle cx="126.5" cy="60" r="1.3"/></g>` : ""}
-    ${m.scene === "armed" ? `<g transform="translate(139 57)">${MOUSE_ALIVE}</g>` : ""}
-    ${m.scene === "kill" ? `<g class="victim"><path class="tail-out" d="M131.5 80.6C139 81.6 145 84.4 156 80.6"/>${stars(124, 33)}</g>` : ""}`;
+    <ellipse cx="67" cy="71.5" rx="50" ry="11" transform="rotate(14 67 71.5)" fill="url(#${uid}-shadow)"/>
+    <g transform="rotate(-29 44.6 26.2)"><rect class="nc-switch" x="40.6" y="23.4" width="8" height="4" rx="1.2"/><path class="nc-switch-mark" d="M42.6 24.6V25.8M45.4 25.2H47"/></g>
+    <circle class="nc-led" cx="38.2" cy="29" r="1.6"/>
+    <path class="nc-beep" d="M33.4 25.4a5.4 5.4 0 0 1 5-2.6M30.8 23.2a8.8 8.8 0 0 1 7.8-3.8"/>
+    <path class="nc-body" fill-rule="evenodd" d="${body}"/>
+    <path fill-rule="evenodd" d="${body}" fill="url(#${uid}-body)"/>
+    <path class="nc-end" d="${end}"/>
+    <path class="nc-grip" fill-rule="evenodd" d="M49.8 27.6C51.4 23 57.4 20.6 63.6 20.8 70 21 75.6 23.6 77 28.6 77.4 30 76.6 30.8 75 30.8L53 30.6C50.6 30.6 49.2 29.6 49.8 27.6Z${gap}"/>
+    <path class="nc-swoop" d="M39.4 64.6C46 56.6 60 53.4 81 55.4V60.4C64 58 52 60.4 45.6 66.8Z"/>
+    <path class="nc-skirt" d="M26.3 39.4 80.6 50.6"/>
+    <path class="nc-hi" d="M37 31.2C43 29.6 47.4 26 52 23.4 58 20 64 18.8 70 18.9M81.2 44 82.2 78.4"/>
+    <path class="nc-grille" d="M29.4 34.4 32 35M29.2 36 31.8 36.6M29 37.6 31.6 38.2"/>
+    <path class="nc-foot" d="M25.6 59.2 81.8 79.4 107.4 66.6V69.2L81.8 82.2 25.6 61.8Z"/>
+    <path class="nc-door" d="${door}"/>
+    <path class="nc-plate" d="M84 77.4 103.9 67.6V65.6L99.4 63 84 69.8Z"/>
+    <path d="${door}" fill="url(#${uid}-inside)"/>
+    ${dab ? `<ellipse class="nc-bait" cx="94" cy="68.6" rx="${(4 * dab).toFixed(2)}" ry="${(2.4 * dab).toFixed(2)}"/>` : ""}
+    <path class="nc-door-rim" d="M84 77.4V60.4C84.6 53.4 90.4 49.2 97.4 48.8 102.4 48.6 103.9 51.6 103.9 55.6V67.6"/>
+    ${m.scene === "kill" ? `<g class="victim">${mouseRear(85.6, 76.6, 0.9)}</g>` : ""}
+    ${fired ? `<g class="nc-bolts"><path d="M83 66 76 62.4 79.4 61 71.6 55.8"/><path d="M106 59 112.6 55.4 109.6 54 116.6 49.4"/><path d="M93 48 90.4 41.8 94.2 42.4 91.6 35.8"/></g>
+    <g class="nc-smoke"><circle cx="95" cy="46" r="2.6"/><circle cx="98" cy="42.4" r="2"/><circle cx="94.4" cy="39.4" r="1.6"/></g>` : ""}
+    ${m.scene === "armed" ? mouseAt(110, 79.6, 0.85) : ""}
+    ${m.scene === "kill" ? `<g class="victim">${stars(113, 34)}</g>` : ""}`;
   }
 
-  function stationStage(m) {
+  /**
+   * A tamper-resistant bait station: a moulded box with a sloped, overhanging lid and a round entry hole at the wall
+   * end. The bait blocks show through a window in the lid.
+   */
+  function stationStage(m, uid) {
     const lvl = baitLevel(m);
     const blocks = lvl <= 0 ? 0 : Math.max(1, Math.ceil(lvl / 25));
-    const blockRects = [0, 1, 2, 3].slice(0, blocks).map((i) => `<rect class="stn-block" x="${48 + i * 14.5}" y="59.5" width="11" height="10" rx="1.6"/>`).join("");
+    const blockRects = [0, 1, 2, 3].slice(0, blocks).map((i) => `<rect class="stn-block" x="${r2(12.4 + i * 10.2)}" y="4.6" width="7.8" height="7" rx="1"/><path class="stn-block-hi" d="M${r2(14.9 + i * 10.2)} 5.2V11"/>`).join("");
+    const front = "M26 43 86.8 60 82.8 82 30.4 67.4Z";
+    const slope = "M30.6 28.4 91.2 44.4 87 61.4 23.8 43.4Z";
     return `
-    <ellipse class="shadow" cx="75" cy="82" rx="72" ry="3.4"/>
-    <rect class="stn-body" x="8" y="49" width="134" height="32.5" rx="5"/>
-    <path class="stn-rib" d="M34 55V78M116 55V78"/>
-    <path class="stn-hole" d="M13 81.5V74a7.5 7.5 0 0 1 15 0v7.5Z"/>
-    <path class="stn-hole" d="M122 81.5V74a7.5 7.5 0 0 1 15 0v7.5Z"/>
-    <rect class="stn-window${lvl <= 0 ? " empty" : ""}" x="44" y="56" width="62" height="17" rx="3"/>
-    ${blockRects}
-    <rect class="stn-lid" x="5" y="43" width="140" height="9" rx="4"/>
-    <path class="stn-lid-hi" d="M10 45.5H140"/>
-    <circle class="stn-lock" cx="75" cy="47.5" r="2.2"/>
-    ${m.scene === "armed" ? `<g transform="translate(139 57)">${MOUSE_ALIVE}</g>` : ""}
-    ${m.scene === "kill" ? `<g class="victim"><path class="tail-out" d="M133 80C142 81 148 84 160 80.5"/>${stars(129, 36)}</g>` : ""}`;
+    <ellipse cx="74" cy="71.5" rx="56" ry="12" transform="rotate(8 74 71.5)" fill="url(#${uid}-shadow)"/>
+    <path class="stn-body" d="M86.8 58 124 38.4 119.6 62.6 106.4 70 104 68.4 82.8 82Z"/>
+    <path class="stn-dark" d="M86.8 58 124 38.4 119.6 62.6 106.4 70 104 68.4 82.8 82Z"/>
+    <path class="stn-rib" d="M106.6 49V69.6"/>
+    <ellipse class="stn-hole" cx="114.4" cy="55.4" rx="4.8" ry="7.4" transform="rotate(8 114.4 55.4)"/>
+    <path class="stn-hole-rim" d="M112.6 62.4C109.4 60 109 53 111.4 49.6 112.6 48 114 47.8 115.4 48.2"/>
+    <path class="stn-body" d="${front}"/>
+    <path d="${front}" fill="url(#${uid}-body)"/>
+    <path class="stn-hole" d="M63.6 76.6V72.6A1.5 1.5 0 0 0 60.6 71.8V75.8ZM46 71.7V67.7A1.5 1.5 0 0 0 43 66.9V70.9Z"/>
+    <path class="stn-label" d="M34 53.4 48 57.4 47.2 65 33.8 61.2Z"/>
+    <path class="stn-label-text" d="M35.8 55.8 40 57M35.8 58 46 60.9M35.8 60 44 62.3"/>
+    <path class="stn-lid" d="M45.8 20.4 104.8 35.6 91.2 44.4 30.6 28.4Z"/>
+    <path class="stn-lit" d="M45.8 20.4 104.8 35.6 91.2 44.4 30.6 28.4Z"/>
+    <path class="stn-lid" d="M91.2 44.4 104.8 35.6 126 38.6 87 61.4Z"/>
+    <path class="stn-dark" d="M91.2 44.4 104.8 35.6 126 38.6 87 61.4Z"/>
+    <path class="stn-lid" d="${slope}"/>
+    <path d="${slope}" fill="url(#${uid}-body)"/>
+    <g transform="matrix(.977 .258 -.36 .97 30.6 28.4)">
+      <rect class="stn-window${lvl <= 0 ? " empty" : ""}" x="9.6" y="2.6" width="43.2" height="11" rx="2"/>
+      ${blockRects}
+      <path class="stn-glare" d="M12.6 3.4H25L21 12.8H11.4Z"/>
+    </g>
+    <path class="stn-lid-hi" d="M45.8 20.6 104.6 35.8M30.8 28.6 91.2 44.6 87.2 61M91.4 44.4 104.6 36"/>
+    <path class="stn-lip" d="M23.4 43 87 61.2 126.4 38.4V40.4L87 63.6 23.8 45.4Z"/>
+    <path class="stn-latch" d="M50.6 51.2 60.4 54V57.4L50.6 54.6Z"/>
+    <circle class="stn-lock" cx="55.5" cy="54.3" r="1.2"/>
+    ${m.scene === "armed" ? mouseAt(122, 75, 0.68) : ""}
+    ${m.scene === "kill" ? `<g class="victim"><path class="tail-out" d="M114.6 60.4C121 64.6 124 72.4 131 70.6S139 65 145 67.6"/>${stars(121, 27)}</g>` : ""}`;
   }
 
   const ART = {
-    snap: { draw: snapStage, word: "SNAP!", burst: [172, 36] },
-    goodnature: { draw: goodnatureStage, word: "POP!", burst: [146, 32] },
-    goodnature_mouse: { draw: goodnatureMouseStage, word: "WHAM!", burst: [168, 34] },
-    neocam: { draw: neocamStage, word: "ZAP!", burst: [168, 34] },
-    station: { draw: stationStage, word: "ZAP!", burst: [178, 32] },
+    snap: { draw: snapStage, word: "SNAP!", burst: [164, 38] },
+    goodnature: { draw: goodnatureStage, word: "POP!", burst: [150, 38] },
+    goodnature_mouse: { draw: goodnatureMouseStage, word: "WHAM!", burst: [154, 38] },
+    neocam: { draw: neocamStage, word: "ZAP!", burst: [156, 38] },
+    station: { draw: stationStage, word: "ZAP!", burst: [164, 38] },
   };
+
+  // Light and shade, laid over a trap's own colour in white and black, so a theme's colours keep their shape. Two stops
+  // of the same kind sit side by side where white turns to black: a stop between them would pass through grey.
+  const shade = (id, to, stops) => `<linearGradient id="${id}" ${to}>${stops.map(([at, c, o]) => `<stop offset="${at}" stop-color="${c ? "#fff" : "#000"}" stop-opacity="${o}"/>`).join("")}</linearGradient>`;
+  const sceneShades = (uid) => [
+    // From above: a wall, a lid.
+    shade(`${uid}-body`, `x2="0" y2="1"`, [[0, 1, 0.2], [0.5, 1, 0], [0.5, 0, 0], [1, 0, 0.26]]),
+    // A tube along x, and one along y.
+    shade(`${uid}-barrel`, `x2="0" y2="1"`, [[0, 1, 0.06], [0.24, 1, 0.26], [0.56, 1, 0], [0.56, 0, 0], [1, 0, 0.4]]),
+    shade(`${uid}-tube`, `x2="1" y2="0"`, [[0, 1, 0.04], [0.3, 1, 0.26], [0.58, 1, 0], [0.58, 0, 0], [1, 0, 0.34]]),
+    // The Mouse Trap's side, the snap trap's pale pine, and a doorway: dark at the top, open at the floor.
+    shade(`${uid}-side`, `x2=".25" y2="1"`, [[0, 0, 0], [0.45, 0, 0.05], [1, 0, 0.2]]),
+    shade(`${uid}-pine`, `x2="1" y2=".4"`, [[0, 1, 0.42], [1, 1, 0.24]]),
+    shade(`${uid}-inside`, `x2="0" y2="1"`, [[0, 0, 0.5], [0.6, 0, 0.2], [1, 0, 0]]),
+  ].join("");
 
   // The drawing is decoration: the chip says the status in words, and screen readers read that instead.
   function sceneSvg(m, uid, snap) {
     const art = ART[m.style] || ART.snap;
     const badge = {
-      sprung: `<g class="badge badge-rearm" transform="translate(4 32)"><circle r="12"/><g class="spin"><path transform="translate(-8 -8) scale(.667)" d="M12 4a8 8 0 0 1 7.4 5H22l-3.5 4.5L15 9h2.2A6 6 0 0 0 6 12H4a8 8 0 0 1 8-8Zm-8.5 6.5L7 15H4.8A6 6 0 0 0 18 12h2a8 8 0 0 1-15.4 3H2l1.5-4.5Z"/></g></g>`,
-      check: `<g class="badge badge-check" transform="translate(4 32)"><circle r="12"/><text y="5" text-anchor="middle">?</text></g>`,
-      offline: `<g class="badge badge-offline" transform="translate(196 32)"><circle r="12"/><g transform="translate(-8 -8) scale(.667)"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0" class="waves"/><circle cx="12" cy="19" r="1.6"/><path d="M4 3 20 21" class="slash"/></g></g>`,
+      sprung: `<g class="badge badge-rearm" transform="translate(6 32)"><circle r="12"/><g class="spin"><path transform="translate(-8 -8) scale(.667)" d="M12 4a8 8 0 0 1 7.4 5H22l-3.5 4.5L15 9h2.2A6 6 0 0 0 6 12H4a8 8 0 0 1 8-8Zm-8.5 6.5L7 15H4.8A6 6 0 0 0 18 12h2a8 8 0 0 1-15.4 3H2l1.5-4.5Z"/></g></g>`,
+      check: `<g class="badge badge-check" transform="translate(6 32)"><circle r="12"/><text y="5" text-anchor="middle">?</text></g>`,
+      offline: `<g class="badge badge-offline" transform="translate(190 32)"><circle r="12"/><g transform="translate(-8 -8) scale(.667)"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0" class="waves"/><circle cx="12" cy="19" r="1.6"/><path d="M4 3 20 21" class="slash"/></g></g>`,
     }[m.scene] || "";
     const burst = snap && (m.scene === "kill" || m.scene === "sprung")
       ? `<g transform="translate(${art.burst[0]} ${art.burst[1]}) rotate(-10)"><g class="snap-text">
@@ -1167,15 +1299,24 @@
           <text text-anchor="middle" y="3.5">${art.word}</text></g></g>`
       : "";
     return `
-<svg viewBox="-22 16 244 72" class="scene art-${m.style} st-${m.scene}${snap ? " snap-now" : ""}" aria-hidden="true">
+<svg viewBox="-10 14 214 74" class="scene art-${m.style} st-${m.scene}${snap ? " snap-now" : ""}" aria-hidden="true">
   <defs>
     <radialGradient id="${uid}-glow">
       <stop offset="0" class="glow-in"/>
       <stop offset="1" class="glow-out"/>
     </radialGradient>
+    <radialGradient id="${uid}-shadow">
+      <stop offset=".5" stop-opacity=".36"/>
+      <stop offset="1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="${uid}-floor">
+      <stop offset=".4" class="floor-in"/>
+      <stop offset="1" class="floor-out"/>
+    </radialGradient>
+    ${sceneShades(uid)}
   </defs>
-  <ellipse class="glow" cx="82" cy="62" rx="92" ry="34" fill="url(#${uid}-glow)"/>
-  <path class="floor" d="M-22 81.5H222"/>
+  <ellipse class="glow" cx="78" cy="52" rx="86" ry="36" fill="url(#${uid}-glow)"/>
+  <ellipse class="floor" cx="97" cy="75" rx="106" ry="12.5" fill="url(#${uid}-floor)"/>
   <g class="stage">${art.draw(m, uid)}</g>
   ${badge}
   ${burst}
@@ -1521,6 +1662,9 @@
   --rt-wood: var(--rodent-trap-wood-color, #d6a064);
   --rt-wood-edge: var(--rodent-trap-wood-edge-color, #a8703a);
   --rt-grain: var(--rodent-trap-wood-grain-color, rgba(110, 62, 18, 0.28));
+  /* The mouse stamped on the snap trap's board, and its copper-coated wire. */
+  --rt-print: var(--rodent-trap-wood-print-color, #c5362c);
+  --rt-wire: var(--rodent-trap-wire-color, #a3623c);
   --rt-metal: var(--rodent-trap-metal-color, #8c96a1);
   --rt-metal-hi: var(--rodent-trap-metal-highlight-color, #c9d0d7);
   --rt-cheese: var(--rodent-trap-cheese-color, #f7c948);
@@ -1532,7 +1676,7 @@
   --rt-pink: var(--rodent-trap-mouse-skin-color, #f1a2b0);
   --rt-eye: var(--rodent-trap-mouse-eye-color, #26282b);
   --rt-gn-body: var(--rodent-trap-goodnature-body-color, #25282a);
-  /* Goodnature's orange: the A24's head and stand knob, and the Mouse Trap's button. */
+  /* Goodnature's orange: the A24's head, clip and stand knob, and the Mouse Trap's button. */
   --rt-gn-stripe: var(--rodent-trap-goodnature-stripe-color, #ee6b2f);
   --rt-gn-lure: var(--rodent-trap-goodnature-lure-color, #e39b3b);
   --rt-can-band: var(--rodent-trap-goodnature-canister-color, #d9463b);
@@ -1632,11 +1776,11 @@ ha-card { overflow: hidden; }
 .loc { font-size: 12.5px; color: var(--rt-text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tile-body { display: grid; grid-template-columns: 1fr; align-items: center; }
-/* The drawing is as tall as its width allows, up to 104 px, so a narrow tile isn't mostly empty space above and below
+/* The drawing is as tall as its width allows, up to 120 px, so a narrow tile isn't mostly empty space above and below
    it. The art stays centred: an aspect-ratio on the wrap would pin it to the left. */
 .scene-wrap { height: auto; padding: 0 8px; }
 .scene-wrap[data-entity] { cursor: pointer; }
-.scene { width: 100%; height: auto; max-height: 104px; display: block; overflow: hidden; }
+.scene { width: 100%; height: auto; max-height: 120px; display: block; overflow: hidden; }
 .info { padding: 4px 12px 12px 16px; min-width: 0; }
 .tile-body.has-scene .info { padding-top: 0; }
 
@@ -1781,15 +1925,17 @@ ha-card { overflow: hidden; }
   .m-icon { display: none; }
 }
 
-/* scene: shared */
+/* scene: shared. --peek takes the mouse out of the picture, in the mouse's own units, which its size scales. */
 .scene { --peek: 86px; }
 .scene .glow-in { stop-color: var(--rt-bad); stop-opacity: .38; }
 .scene .glow-out { stop-color: var(--rt-bad); stop-opacity: 0; }
 .scene .glow { opacity: 0; }
 .st-kill .glow { opacity: 1; animation: glow 1.8s ease-in-out infinite; }
-.scene .shadow { fill: #000; opacity: .12; }
-.scene .floor { stroke: var(--rt-divider); stroke-width: 1; }
-.scene .grain { stroke: var(--rt-grain); stroke-width: .9; stroke-linecap: round; fill: none; }
+/* A patch of floor under the trap, in the text colour: a little darker than a light card, lighter than a dark one. */
+.scene .floor-in { stop-color: var(--rt-text); stop-opacity: .06; }
+.scene .floor-out { stop-color: var(--rt-text); stop-opacity: 0; }
+.scene .shadow { fill: #000; opacity: .14; }
+.scene .grain { stroke: var(--rt-grain); stroke-width: .7; stroke-linecap: round; fill: none; }
 .snap-now .stage { animation: shake .5s .28s ease-out both; }
 .snap-now .victim { animation: fade-in .12s .27s both; }
 /* The filter is on the <svg> itself: Safari, iOS and Chromium before 89 ignore a filter on an SVG group. */
@@ -1798,6 +1944,7 @@ ha-card { overflow: hidden; }
 .st-idle .stage, .st-check .stage { opacity: .75; }
 .scene .mouse .fur { fill: var(--rt-fur); }
 .scene .mouse .belly { fill: var(--rt-fur-hi); }
+.scene .mouse .haunch { fill: none; stroke: #000; stroke-opacity: .18; stroke-width: 1; stroke-linecap: round; }
 .scene .mouse .pink { fill: var(--rt-pink); }
 .scene .mouse .eye { fill: var(--rt-eye); }
 .scene .mouse .glint { fill: #fff; }
@@ -1836,42 +1983,65 @@ ha-card { overflow: hidden; }
 /* scene: snap trap */
 .scene .wood { fill: var(--rt-wood); }
 .scene .wood-edge { fill: var(--rt-wood-edge); }
-.scene .wood-hi { stroke: rgba(255, 255, 255, .35); stroke-width: 1; }
-.scene .plate { fill: var(--rt-metal-hi); stroke: var(--rt-metal); stroke-width: .8; }
-/* The middle of the wedge's base (snapStage), so the cheese shrinks onto the plate. */
-.scene .cheese { transform-box: view-box; transform-origin: 123px 62.8px; transition: transform .8s cubic-bezier(.3, 1.4, .5, 1); }
-.scene .wedge { fill: var(--rt-cheese); stroke: var(--rt-cheese-dark); stroke-width: 1; stroke-linejoin: round; }
+.scene .wood-end { fill: #000; fill-opacity: .16; }
+.scene .wood-lit { fill: #fff; fill-opacity: .2; }
+.scene .wood-hi { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: .8; stroke-linejoin: round; }
+/* What's stamped on the board: a border, and a mouse's head in red. */
+.scene .print { fill: var(--rt-print); fill-opacity: .88; }
+.scene .print-line { fill: none; stroke: #2a211a; stroke-opacity: .6; stroke-width: 1; }
+.scene .plate { fill: var(--rt-metal-hi); stroke: var(--rt-metal); stroke-width: .6; stroke-linejoin: round; }
+.scene .plate-lip { fill: var(--rt-metal); }
+.scene .pedal-shade { fill: #000; fill-opacity: .2; }
+/* The middle of the wedge's base (snapStage), so the cheese shrinks onto the pedal. */
+.scene .cheese { transform-box: view-box; transform-origin: 97px 60px; transition: transform .8s cubic-bezier(.3, 1.4, .5, 1); }
+.scene .wedge { fill: var(--rt-cheese); stroke: var(--rt-cheese-dark); stroke-width: .7; stroke-linejoin: round; }
+.scene .wedge-end { fill: var(--rt-cheese-dark); }
+.scene .wedge-top { fill: #fff; fill-opacity: .35; }
 .scene .hole { fill: var(--rt-cheese-dark); }
 .scene .crumbs { fill: var(--rt-cheese-dark); }
-.scene .staple, .scene .holddown { fill: none; stroke: var(--rt-metal); stroke-width: 1.6; stroke-linecap: round; }
-.scene .holddown { stroke-width: 1.3; }
-/* The spring's centre, where the bar is hinged. */
-.scene .bar { transform-box: view-box; transform-origin: 72px 63px; transform: rotate(-174deg); }
-.scene .bar path { fill: none; stroke: var(--rt-metal); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-.st-kill .bar { transform: rotate(-12deg); }
-.st-sprung .bar { transform: rotate(0deg); }
+.scene .wire { fill: none; stroke: var(--rt-wire); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.scene .wire-thin { fill: none; stroke: var(--rt-wire); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.scene .spring { fill: #2f3337; stroke: var(--rt-metal); stroke-width: 1; }
+.scene .spring-leg { fill: none; stroke: var(--rt-metal); stroke-width: 1.3; stroke-linecap: round; }
+/* Every part of the bar turns about its own 0,0, which is an SVG element's default (snapStage). */
+.scene .bar { transform: rotate(-179deg); }
+.scene .bar-level { transform: rotate(179deg); }
+.st-kill .bar { transform: rotate(-17deg); }
+.st-kill .bar-level { transform: rotate(17deg); }
+.st-sprung .bar, .st-sprung .bar-level { transform: rotate(0deg); }
+/* At the top of its swing the bar is taller than the drawing. */
+.scene.art-snap.snap-now { overflow: visible; }
 .snap-now.st-kill .bar { animation: snap-kill .5s cubic-bezier(.55, 0, .7, .4) both; }
+.snap-now.st-kill .bar-level { animation: snap-kill-level .5s cubic-bezier(.55, 0, .7, .4) both; }
 .snap-now.st-sprung .bar { animation: snap-empty .5s cubic-bezier(.55, 0, .7, .4) both; }
-.scene .spring { fill: var(--rt-metal-hi); stroke: var(--rt-metal); stroke-width: 1.4; }
-.scene .spring-in { fill: var(--rt-metal); }
+.snap-now.st-sprung .bar-level { animation: snap-empty-level .5s cubic-bezier(.55, 0, .7, .4) both; }
 
 /* scene: Goodnature A24. The trap and the stand are near black, so they get a faint outline in the text colour: dark
    on a light card, light on a dark one. */
 .art-goodnature { --peek: 112px; }
-.scene .gn-body, .scene .gn-cap, .scene .gn-stand { fill: var(--rt-gn-body); stroke: var(--rt-text); stroke-opacity: .22; stroke-width: .7; }
-.scene .gn-rib { stroke: rgba(255, 255, 255, .16); stroke-width: .9; stroke-linecap: round; }
-.scene .gn-shine { stroke: rgba(255, 255, 255, .16); stroke-width: 1.5; stroke-linecap: round; }
-.scene .gn-label { font: 800 6.6px/1 system-ui, sans-serif; fill: #eceff1; }
-.scene .gn-head, .scene .gn-knob { fill: var(--rt-gn-stripe); stroke: rgba(0, 0, 0, .25); stroke-width: .6; }
-.scene .gn-screw, .scene .gn-knob-in { fill: rgba(0, 0, 0, .3); }
-.scene .gn-can { fill: var(--rt-metal-hi); stroke: var(--rt-metal); stroke-width: .8; }
-.scene .gn-can.empty { stroke: var(--rt-bad); stroke-width: 1.2; }
+.scene .gn-body, .scene .gn-cap, .scene .gn-stand { fill: var(--rt-gn-body); stroke: var(--rt-text); stroke-opacity: .26; stroke-width: .7; stroke-linejoin: round; }
+.scene .gn-rib { fill: none; stroke: rgba(255, 255, 255, .13); stroke-width: .7; stroke-linecap: round; }
+.scene .gn-rim { fill: none; stroke: rgba(255, 255, 255, .17); stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; }
+.scene .gn-gloss { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1; stroke-linecap: round; }
+.scene .gn-panel { fill: rgba(255, 255, 255, .1); stroke: rgba(255, 255, 255, .14); stroke-width: .5; }
+.scene .gn-label { font: 700 6.2px/1 system-ui, sans-serif; fill: #f4f6f7; }
+.scene .gn-small { fill: none; stroke: rgba(255, 255, 255, .6); stroke-width: .6; stroke-linecap: round; }
+.scene .gn-head, .scene .gn-knob, .scene .gn-clip { fill: var(--rt-gn-stripe); stroke: rgba(0, 0, 0, .3); stroke-width: .5; stroke-linejoin: round; }
+.scene .gn-head-edge { fill: none; stroke: rgba(0, 0, 0, .28); stroke-width: .7; }
+.scene .gn-clip-edge { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: .8; }
+.scene .gn-screw { fill: var(--rt-metal-hi); stroke: rgba(0, 0, 0, .35); stroke-width: .3; }
+.scene .gn-knob-in { fill: none; stroke: rgba(0, 0, 0, .34); stroke-width: .9; stroke-dasharray: 6.2 1.5; }
+.scene .gn-knob-dot { fill: rgba(0, 0, 0, .3); }
+.scene .gn-can { fill: var(--rt-metal-hi); stroke: var(--rt-metal); stroke-width: .7; }
+.scene .gn-can.empty { stroke: var(--rt-bad); stroke-width: 1.4; }
+.scene .gn-can-label { fill: #fbfbfb; }
+.scene .gn-can-text { fill: none; stroke: rgba(0, 0, 0, .5); stroke-width: .7; }
 .scene .gn-can-band { fill: var(--rt-can-band); }
-.scene .gn-window { fill: rgba(255, 255, 255, .1); stroke: rgba(255, 255, 255, .35); stroke-width: .7; }
+.scene .gn-window { fill: rgba(0, 0, 0, .4); stroke: rgba(255, 255, 255, .35); stroke-width: .6; }
 .scene .gn-window.empty { stroke: var(--rt-bad); }
 .scene .gn-lure { fill: var(--rt-gn-lure); }
 /* The Smart Cap's signal: it pulses four times when the trap is set, then goes quiet; a catch or a misfire keeps calling. */
-.scene .gn-waves { fill: none; stroke: var(--rt-ok); stroke-width: 1.5; stroke-linecap: round; opacity: 0; }
+.scene .gn-waves { fill: none; stroke: var(--rt-ok); stroke-width: 1.4; stroke-linecap: round; opacity: 0; }
 .st-armed .gn-waves { animation: beacon 2.6s 4; }
 .st-kill .gn-waves { stroke: var(--rt-bad); opacity: 1; animation: beacon 1.3s infinite; }
 .st-sprung .gn-waves, .st-check .gn-waves { stroke: var(--rt-warn); opacity: 1; animation: beacon 2s infinite; }
@@ -1879,22 +2049,24 @@ ha-card { overflow: hidden; }
 .art-goodnature.snap-now .gn-trap { transform-box: view-box; transform-origin: 0 0; animation: kick .45s .24s ease-out both; }
 .art-goodnature.snap-now .gn-fall { animation: drop .45s .26s cubic-bezier(.5, 0, 1, 1) both; }
 /* The middle of the three puff circles, in the trap's own coordinates. */
-.scene .gn-puff { fill: var(--rt-metal-hi); opacity: 0; transform-box: view-box; transform-origin: 54px -1.2px; }
+.scene .gn-puff { fill: var(--rt-metal-hi); opacity: 0; transform-box: view-box; transform-origin: 52.3px 3.8px; }
 .snap-now .gn-puff { animation: puff .9s .24s ease-out both; }
 
 /* scene: Goodnature Mouse Trap */
-.art-goodnature_mouse { --peek: 88px; }
-.scene .gm-face { fill: var(--rt-gm-body); stroke: var(--rt-text); stroke-opacity: .2; stroke-width: .7; stroke-linejoin: round; }
-.scene .gm-side { fill: var(--rt-gm-body); stroke: var(--rt-text); stroke-opacity: .2; stroke-width: .7; stroke-linejoin: round; }
-/* The long side is in shade. A second copy of it, darkened, rather than a filter, which Safari ignores in SVG. */
-.scene .gm-shade { fill: #000; fill-opacity: .07; }
-.scene .gm-rib, .scene .gm-seam { stroke: rgba(0, 0, 0, .12); stroke-width: .9; stroke-linecap: round; }
-.scene .gm-seam { stroke: rgba(0, 0, 0, .2); }
-.scene .gm-logo { font: 600 9px/1 Georgia, serif; fill: rgba(0, 0, 0, .14); }
-.scene .gm-btn { fill: var(--rt-gn-stripe); }
-.scene .gm-ridge { stroke: rgba(255, 255, 255, .7); stroke-width: 1.2; stroke-linecap: round; }
+.art-goodnature_mouse { --peek: 98px; }
+.scene .gm-face, .scene .gm-side { fill: var(--rt-gm-body); stroke: var(--rt-text); stroke-opacity: .22; stroke-width: .7; stroke-linejoin: round; }
+/* The face is set back inside its rim: the rim's inner wall is in shade, and the panel is lit again. */
+.scene .gm-bevel { fill: #000; fill-opacity: .13; }
+.scene .gm-panel { fill: var(--rt-gm-body); }
+.scene .gm-rib { fill: none; stroke: rgba(0, 0, 0, .14); stroke-width: 1; stroke-linecap: round; }
+.scene .gm-ridge { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 1; stroke-linecap: round; }
+.scene .gm-seam { fill: none; stroke: rgba(0, 0, 0, .24); stroke-width: .8; stroke-linecap: round; }
+.scene .gm-logo { fill: none; stroke: rgba(0, 0, 0, .2); stroke-width: .8; stroke-linecap: round; }
+.scene .gm-btn { fill: var(--rt-gn-stripe); stroke: rgba(0, 0, 0, .25); stroke-width: .5; }
 .scene .gm-hole { fill: var(--rt-gm-hole); }
-.scene .gm-donut { fill: var(--rt-gn-lure); transform-box: view-box; transform-origin: 107px 75.6px; transition: transform .8s cubic-bezier(.3, 1.4, .5, 1); }
+.scene .gm-floor { fill: rgba(255, 255, 255, .09); }
+.scene .gm-hole-rim { fill: none; stroke: rgba(0, 0, 0, .3); stroke-width: .8; }
+.scene .gm-donut { fill: var(--rt-gn-lure); transform-box: view-box; transform-origin: 19px -7.4px; transition: transform .8s cubic-bezier(.3, 1.4, .5, 1); }
 .scene .gm-donut-hole { fill: var(--rt-gm-hole); }
 .scene .gm-led { fill: #b9bec2; }
 .st-armed .gm-led { fill: var(--rt-ok); animation: led 2.6s 4; }
@@ -1902,27 +2074,29 @@ ha-card { overflow: hidden; }
 .st-sprung .gm-led, .st-check .gm-led { fill: var(--rt-warn); animation: led 1.6s infinite; }
 /* The infrared beam trips, then the striker drops across the entrance and goes back up. The striker hangs from the
    top of the entrance (goodnatureMouseStage). */
-.scene .gm-beam { fill: none; stroke: var(--rt-bad); stroke-width: .8; stroke-dasharray: 1.6 1.2; opacity: 0; }
+.scene .gm-beam { fill: none; stroke: var(--rt-bad); stroke-width: .9; stroke-dasharray: 1.6 1.2; opacity: 0; }
 .snap-now .gm-beam { animation: beam .3s .02s both; }
-.scene .gm-striker { fill: var(--rt-metal-hi); stroke: var(--rt-metal); stroke-width: .6; transform-box: view-box; transform-origin: 118.8px 62.5px; transform: scaleY(0); }
+.scene .gm-striker { fill: var(--rt-metal-hi); stroke: var(--rt-metal); stroke-width: .6; transform-box: view-box; transform-origin: 25.5px -19px; transform: scaleY(0); }
 .snap-now .gm-striker { animation: strike .7s .24s both; }
 
 /* scene: NEO Coolcam electric trap */
-.art-neocam { --peek: 86px; }
-.scene .nc-body { fill: var(--rt-nc-body); stroke: var(--rt-text); stroke-opacity: .22; stroke-width: .7; stroke-linejoin: round; }
-.scene .nc-hi { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 1.3; stroke-linecap: round; }
-.scene .nc-skirt { stroke: rgba(0, 0, 0, .35); stroke-width: .8; }
-.scene .nc-vent { fill: none; stroke: var(--rt-nc-hole); stroke-width: 2.1; stroke-linecap: round; }
-.scene .nc-grille { stroke: rgba(0, 0, 0, .4); stroke-width: .9; stroke-linecap: round; }
-.scene .nc-switch { fill: #17191c; stroke: rgba(255, 255, 255, .2); stroke-width: .5; }
-.scene .nc-switch-mark { stroke: rgba(255, 255, 255, .6); stroke-width: .6; stroke-linecap: round; }
+.art-neocam { --peek: 118px; }
+.scene .nc-body { fill: var(--rt-nc-body); stroke: var(--rt-text); stroke-opacity: .26; stroke-width: .7; stroke-linejoin: round; }
+.scene .nc-end { fill: #000; fill-opacity: .2; }
+.scene .nc-hi { fill: none; stroke: rgba(255, 255, 255, .2); stroke-width: .9; stroke-linecap: round; }
+/* The handle: a recess in the hump, with a hole right through at its far end. */
+.scene .nc-grip { fill: #000; fill-opacity: .42; stroke: rgba(255, 255, 255, .16); stroke-width: .7; }
+.scene .nc-swoop { fill: rgba(255, 255, 255, .085); }
+.scene .nc-skirt { fill: none; stroke: rgba(0, 0, 0, .5); stroke-width: .8; stroke-linecap: round; }
+.scene .nc-foot { fill: var(--rt-nc-body); stroke: var(--rt-text); stroke-opacity: .26; stroke-width: .6; stroke-linejoin: round; }
+.scene .nc-grille { fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: .9; stroke-linecap: round; }
+.scene .nc-switch { fill: #17191c; stroke: var(--rt-text); stroke-opacity: .35; stroke-width: .6; }
+.scene .nc-switch-mark { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: .6; stroke-linecap: round; }
 .scene .nc-door { fill: var(--rt-nc-hole); }
-/* A high-voltage sticker: says "electric trap" at a glance. */
-.scene .nc-sign { fill: var(--rt-cheese); stroke: var(--rt-cheese-dark); stroke-width: .5; stroke-linejoin: round; }
-.scene .nc-sign-bolt { fill: none; stroke: #26282b; stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; }
+.scene .nc-door-rim { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: .8; stroke-linecap: round; }
 .scene .nc-plate { fill: var(--rt-metal); }
 .scene .nc-bait { fill: var(--rt-cheese); }
-.scene .nc-led { fill: #4a1c1c; }
+.scene .nc-led { fill: #7a2420; stroke: rgba(0, 0, 0, .4); stroke-width: .4; }
 .st-kill .nc-led { fill: var(--rt-bad); animation: led .6s infinite; }
 .st-sprung .nc-led, .st-check .nc-led { fill: var(--rt-warn); animation: led 1.6s infinite; }
 /* It beeps on a catch, for as long as the catch is reported. */
@@ -1930,23 +2104,32 @@ ha-card { overflow: hidden; }
 .st-kill .nc-beep { opacity: 1; animation: beacon 1.2s infinite; }
 .scene .nc-bolts { fill: none; stroke: var(--rt-nc-spark); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .snap-now .nc-bolts { animation: crackle .7s .26s both; }
-.art-neocam.snap-now .nc-vent, .art-neocam.snap-now .nc-door { animation: zap-vent .1s .28s 6 alternate both; }
+.art-neocam.snap-now .nc-door { animation: zap-door .1s .28s 6 alternate both; }
 .art-neocam.snap-now .nc-plate { animation: zap-plate .1s .28s 6 alternate both; }
 /* The middle of the smoke, over the door (neocamStage). */
-.scene .nc-smoke { fill: var(--rt-off); opacity: 0; transform-box: view-box; transform-origin: 127.5px 63px; }
+.scene .nc-smoke { fill: var(--rt-off); opacity: 0; transform-box: view-box; transform-origin: 96px 43px; }
 .snap-now .nc-smoke { animation: smoke 1.3s .8s ease-out both; }
 
 /* scene: bait station */
-.art-station { --peek: 92px; }
-.scene .stn-body { fill: var(--rt-stn-body); }
+.art-station { --peek: 128px; }
+.scene .stn-body { fill: var(--rt-stn-body); stroke: var(--rt-text); stroke-opacity: .2; stroke-width: .6; stroke-linejoin: round; }
 .scene .stn-lid { fill: var(--rt-stn-lid); }
-.scene .stn-lid-hi { stroke: rgba(255, 255, 255, .22); stroke-width: 1; stroke-linecap: round; }
-.scene .stn-rib { stroke: rgba(0, 0, 0, .18); stroke-width: 1.4; stroke-linecap: round; }
+.scene .stn-lit { fill: #fff; fill-opacity: .13; }
+.scene .stn-dark { fill: #000; fill-opacity: .22; }
+.scene .stn-lip { fill: var(--rt-stn-lid); stroke: rgba(0, 0, 0, .28); stroke-width: .5; stroke-linejoin: round; }
+.scene .stn-lid-hi { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; }
+.scene .stn-rib { fill: none; stroke: rgba(0, 0, 0, .3); stroke-width: 1.2; }
 .scene .stn-hole { fill: var(--rt-stn-hole); }
-.scene .stn-lock { fill: var(--rt-metal-hi); stroke: var(--rt-metal); stroke-width: .6; }
-.scene .stn-window { fill: rgba(255, 255, 255, .16); stroke: rgba(255, 255, 255, .4); stroke-width: .8; }
+.scene .stn-hole-rim { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .9; stroke-linecap: round; }
+.scene .stn-latch { fill: rgba(0, 0, 0, .3); }
+.scene .stn-lock { fill: var(--rt-metal-hi); }
+.scene .stn-label { fill: #f2f3ee; fill-opacity: .92; }
+.scene .stn-label-text { fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: .8; stroke-linecap: round; }
+.scene .stn-window { fill: rgba(0, 0, 0, .34); stroke: rgba(255, 255, 255, .42); stroke-width: .8; }
 .scene .stn-window.empty { stroke: var(--rt-bad); }
-.scene .stn-block { fill: var(--rt-stn-block); stroke: rgba(0, 0, 0, .2); stroke-width: .6; }
+.scene .stn-block { fill: var(--rt-stn-block); stroke: rgba(0, 0, 0, .25); stroke-width: .5; }
+.scene .stn-block-hi { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .8; }
+.scene .stn-glare { fill: rgba(255, 255, 255, .13); }
 .art-station.snap-now .stn-window { animation: zap .12s .28s 4 alternate both; }
 
 /* motion. pop, float-up, bump and spin are also named in _onAnimationEnd, which removes a finished catch effect:
@@ -1976,8 +2159,14 @@ ha-card { overflow: hidden; }
 @keyframes sniff { from { transform: scale(1); } to { transform: scale(1.25); } }
 @keyframes twitch { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
 @keyframes blink-eye { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
-@keyframes snap-kill { 0% { transform: rotate(-174deg); } 70% { transform: rotate(-4deg); } 85% { transform: rotate(-16deg); } 100% { transform: rotate(-12deg); } }
-@keyframes snap-empty { 0% { transform: rotate(-174deg); } 70% { transform: rotate(3deg); } 85% { transform: rotate(-5deg); } 100% { transform: rotate(0deg); } }
+/* The bar's crosspiece turns back as far as the arms turn (snapStage), so each pair keeps the same steps. */
+/* The bar's crosspiece turns back as far as the arms turn (snapStage), so each pair keeps the same steps. */
+/* The bar's crosspiece turns back as far as the arms turn (snapStage), so each pair keeps the same steps. */
+@keyframes snap-kill { 0% { transform: rotate(-179deg); } 70% { transform: rotate(-9deg); } 85% { transform: rotate(-21deg); } 100% { transform: rotate(-17deg); } }
+@keyframes snap-kill-level { 0% { transform: rotate(179deg); } 70% { transform: rotate(9deg); } 85% { transform: rotate(21deg); } 100% { transform: rotate(17deg); } }
+@keyframes snap-empty { 0% { transform: rotate(-179deg); } 70% { transform: rotate(3deg); } 85% { transform: rotate(-6deg); } 100% { transform: rotate(0deg); } }
+@keyframes snap-empty-level { 0% { transform: rotate(179deg); } 70% { transform: rotate(-3deg); } 85% { transform: rotate(6deg); } 100% { transform: rotate(0deg); } }
+
 @keyframes shake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-3px, 1px); } 30% { transform: translate(3px, -1px); } 45% { transform: translate(-2px, 1px); } 60% { transform: translate(2px, 0); } 80% { transform: translate(-1px, 0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
@@ -1990,7 +2179,7 @@ ha-card { overflow: hidden; }
 @keyframes beam { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
 @keyframes strike { 0% { transform: scaleY(0); } 12%, 55% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
 @keyframes crackle { 0%, 100% { opacity: 0; } 8%, 22%, 44%, 66% { opacity: 1; } 15%, 33%, 55%, 80% { opacity: .1; } }
-@keyframes zap-vent { 0% { stroke: var(--rt-nc-hole); fill: var(--rt-nc-hole); } 100% { stroke: var(--rt-nc-spark); fill: var(--rt-nc-spark); } }
+@keyframes zap-door { 0% { fill: var(--rt-nc-hole); } 100% { fill: var(--rt-nc-spark); } }
 @keyframes zap-plate { 0% { fill: var(--rt-metal); } 100% { fill: #fff; } }
 @keyframes smoke { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: .7; } 100% { opacity: 0; transform: translateY(-8px) scale(1.5); } }
 

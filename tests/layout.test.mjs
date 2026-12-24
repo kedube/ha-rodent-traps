@@ -204,7 +204,7 @@ export default async function run(browser) {
   check("sections: fixed rows keep the card inside and scrolling", rows.grid, { host: 300, card: 300, inside: true, scrolls: true });
   check("sections: other layouts keep their natural height", rows.masonrySpills, true);
 
-  // --- The drawing is as tall as its width allows, up to 104 px (140 px side by side), and stays centred.
+  // --- The drawing is as tall as its width allows, up to 120 px (140 px side by side), and stays centred.
   const scene = await page.evaluate(async () => {
     const at = async (width, n = 1) => {
       const { traps, states } = T.traps(n);
@@ -215,17 +215,17 @@ export default async function run(browser) {
       const floor = c.q("svg.scene .floor").getBoundingClientRect();
       const res = {
         height: Math.round(svg.height), fills: Math.round(svg.width) === Math.round(wrap.width - 16),
-        ratio: Math.abs(svg.height - (svg.width * 72) / 244) < 1, centred: Math.abs(floor.left - svg.left - (svg.right - floor.right)) < 1,
+        ratio: Math.abs(svg.height - (svg.width * 74) / 214) < 1, centred: Math.abs(floor.left - svg.left - (svg.right - floor.right)) < 1,
       };
       c.done();
       return res;
     };
-    return { narrow: await at(284), phone: await at(400), section: await at(560), wide: await at(1000) };
+    return { narrow: await at(284), phone: await at(400), section: await at(560), wide: await at(900), widest: await at(1200) };
   });
-  check("scene: a narrow tile's drawing is only as tall as it needs", [scene.narrow.height, scene.narrow.fills, scene.narrow.ratio], [71, true, true]);
-  check("scene: 104 px at most in a stacked tile", [scene.phone.height, scene.section.height], [104, 104]);
+  check("scene: a narrow tile's drawing is only as tall as it needs", [scene.narrow.height, scene.narrow.fills, scene.narrow.ratio], [83, true, true]);
+  check("scene: 120 px at most in a stacked tile", [scene.phone.height, scene.section.height], [120, 120]);
   check("scene: centred when the height is capped", scene.section.centred, true);
-  check("scene: taller side by side, up to 140 px", [scene.wide.height, scene.wide.ratio], [124, true]);
+  check("scene: taller side by side, up to 140 px", [scene.wide.height > 120, scene.wide.ratio, scene.widest.height], [true, true, 140]);
 
   // --- Narrow tiles: the name gets its own row, and the readings keep their values whole. Container queries measure
   // the tile inside its 1 px border, so `tile` is its clientWidth: the card is 28 px wider (borders and padding).
@@ -458,6 +458,7 @@ export default async function run(browser) {
     const { st } = T;
     const pairs = {
       "--rt-wood": "--rodent-trap-wood-color", "--rt-wood-edge": "--rodent-trap-wood-edge-color", "--rt-grain": "--rodent-trap-wood-grain-color",
+      "--rt-print": "--rodent-trap-wood-print-color", "--rt-wire": "--rodent-trap-wire-color",
       "--rt-metal": "--rodent-trap-metal-color", "--rt-metal-hi": "--rodent-trap-metal-highlight-color",
       "--rt-cheese": "--rodent-trap-cheese-color", "--rt-cheese-dark": "--rodent-trap-cheese-shade-color",
       "--rt-fur": "--rodent-trap-mouse-fur-color", "--rt-fur-hi": "--rodent-trap-mouse-belly-color", "--rt-pink": "--rodent-trap-mouse-skin-color", "--rt-eye": "--rodent-trap-mouse-eye-color",

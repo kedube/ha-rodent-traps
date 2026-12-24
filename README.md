@@ -31,9 +31,9 @@ Two related projects bring traps into Home Assistant for the card to show:
   - **Armed:** a mouse sniffs around the trap and darts off twice, then sits still. It plays again when the trap is set again.
   - **Catch:** the trap goes off live, the way the real one does, and the tile turns red with a pulsing ring. It plays once, when the catch is reported, even when the device reports the catch, the count and the time as separate updates. It doesn't play again when you come back to the dashboard, or when an integration reloads and brings back a catch it already had.
     - **Snap trap:** the bar snaps shut on the mouse: "SNAP!"
-    - **Goodnature A24:** the trap kicks as its CO₂ piston fires, a puff of gas escapes, and the mouse drops into the stand, where it shows through the slots: "POP!" The Smart Cap's signal turns red.
+    - **Goodnature A24:** the trap kicks as its CO₂ piston fires, a puff of gas escapes, and the mouse drops out at the open end of the stand: "POP!" The Smart Cap's signal turns red.
     - **Goodnature Mouse Trap:** the infrared beam across the entrance trips, the striker drops and goes back up, and the mouse is left inside with its tail showing: "WHAM!"
-    - **NEO Coolcam:** sparks crackle around the entrance, the vents flash, a wisp of smoke rises, and the red light flashes and beeps until you clear the catch: "ZAP!"
+    - **NEO Coolcam:** sparks crackle around the entrance, the doorway flashes, a wisp of smoke rises, and the red light flashes and beeps until you clear the catch: "ZAP!"
     - **Bait station:** the bait window flashes: "ZAP!"
   - **Sprung:** a spinning re-arm badge appears.
   - **Offline:** the trap is greyed out.
@@ -303,11 +303,12 @@ Midnight:
 
 | Variable | Colours | Default |
 | --- | --- | --- |
-| `rodent-trap-wood-color`, `rodent-trap-wood-edge-color`, `rodent-trap-wood-grain-color` | the snap trap's base | `#d6a064`, `#a8703a`, `rgba(110, 62, 18, 0.28)` |
-| `rodent-trap-metal-color`, `rodent-trap-metal-highlight-color` | bars, springs, the CO₂ cartridge and its puff, the Mouse Trap's striker and the NEO Coolcam's plate | `#8c96a1`, `#c9d0d7` |
-| `rodent-trap-cheese-color`, `rodent-trap-cheese-shade-color` | the cheese in the drawing and the bait icon, the NEO Coolcam's bait and warning sticker, and the stars and "SNAP!" burst of a catch | `#f7c948`, `#dea41f` |
+| `rodent-trap-wood-color`, `rodent-trap-wood-edge-color`, `rodent-trap-wood-grain-color` | the snap trap's board | `#d6a064`, `#a8703a`, `rgba(110, 62, 18, 0.28)` |
+| `rodent-trap-wood-print-color`, `rodent-trap-wire-color` | the red mouse stamped on the snap trap's board, and its copper wire bar | `#c5362c`, `#a3623c` |
+| `rodent-trap-metal-color`, `rodent-trap-metal-highlight-color` | the snap trap's spring and pedal, the CO₂ cartridge and its puff, the Mouse Trap's striker, the NEO Coolcam's plate and the bait station's lock | `#8c96a1`, `#c9d0d7` |
+| `rodent-trap-cheese-color`, `rodent-trap-cheese-shade-color` | the cheese in the drawing and the bait icon, the NEO Coolcam's bait, and the stars and "SNAP!" burst of a catch | `#f7c948`, `#dea41f` |
 | `rodent-trap-mouse-fur-color`, `rodent-trap-mouse-belly-color`, `rodent-trap-mouse-skin-color`, `rodent-trap-mouse-eye-color` | the mouse, including the one by the title (skin is its ears, nose, tail and feet) | `#a4abb4`, `#d3d8de`, `#f1a2b0`, `#26282b` |
-| `rodent-trap-goodnature-body-color`, `rodent-trap-goodnature-stripe-color`, `rodent-trap-goodnature-lure-color`, `rodent-trap-goodnature-canister-color` | the A24 and its stand, Goodnature's orange (the A24's head and knob, the Mouse Trap's button), the lure (in the A24's window and the Mouse Trap's donut), and the band on the CO₂ cartridge | `#25282a`, `#ee6b2f`, `#e39b3b`, `#d9463b` |
+| `rodent-trap-goodnature-body-color`, `rodent-trap-goodnature-stripe-color`, `rodent-trap-goodnature-lure-color`, `rodent-trap-goodnature-canister-color` | the A24 and its stand, Goodnature's orange (the A24's head, clip and knob, the Mouse Trap's button), the lure (in the A24's window and the Mouse Trap's donut), and the band on the CO₂ cartridge | `#25282a`, `#ee6b2f`, `#e39b3b`, `#d9463b` |
 | `rodent-trap-goodnature-mouse-body-color`, `rodent-trap-goodnature-mouse-entrance-color` | the Goodnature Mouse Trap | `#eef0ec`, `#18211d` |
 | `rodent-trap-neocam-body-color`, `rodent-trap-neocam-entrance-color`, `rodent-trap-neocam-spark-color` | the NEO Coolcam trap, and the sparks of a catch | `#2b2e33`, `#0e1012`, `#6fd3ff` |
 | `rodent-trap-station-body-color`, `rodent-trap-station-lid-color`, `rodent-trap-station-entrance-color`, `rodent-trap-station-bait-color` | the bait station | `#3f6150`, `#4f7763`, `#16201b`, `#3aa6c8` |

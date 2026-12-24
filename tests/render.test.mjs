@@ -146,6 +146,36 @@ export default async function run(browser) {
   check("in place: the cheese and battery charge animate to the new level", inPlace,
     { scene: true, cheese: true, cheeseMoves: ["transform"], battery: true, charge: true, chargeMoves: ["width"], text: "15%", low: true, mouse: true });
 
+  // The snap bar is three pieces: two arms, and a crosspiece that turns back as far as the arms turn. It has to reach
+  // the end of the far arm wherever the bar is, at rest and at any point of the swing.
+  const bar = await page.evaluate(async () => {
+    const { sleep, st } = T;
+    const c = T.live({ traps: [{ name: "T", kill: "binary_sensor.k", rearm: "binary_sensor.r" }] }, { "binary_sensor.k": st("off"), "binary_sensor.r": st("off") });
+    await sleep(50);
+    const end = (path) => {
+      const m = path.getScreenCTM();
+      const p = path.getPointAtLength(path.getTotalLength());
+      return [m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f];
+    };
+    const gap = () => {
+      const [far, cross] = [c.q(".bar > path"), c.q(".bar-level > path")].map(end);
+      return Math.hypot(far[0] - cross[0], far[1] - cross[1]);
+    };
+    const swing = () => [0, 120, 250, 350, 425, 499].map((t) => {
+      for (const el of c.qa(".bar, .bar-level")) for (const a of el.getAnimations()) { a.pause(); a.currentTime = t; }
+      return gap();
+    });
+    const out = { set: gap() };
+    c.push("binary_sensor.k", "on");
+    out.kill = swing();
+    c.push("binary_sensor.k", "off");
+    c.push("binary_sensor.r", "on");
+    out.sprung = swing();
+    c.remove();
+    return { moves: out.kill.length, worst: Math.max(out.set, ...out.kill, ...out.sprung) < 0.1 };
+  });
+  check("snap bar: the crosspiece meets the far arm at rest and all through the swing", bar, { moves: 6, worst: true });
+
   // Readings are patched one by one; a different set of readings rebuilds the list.
   const list = await page.evaluate(async () => {
     const { st } = T;
